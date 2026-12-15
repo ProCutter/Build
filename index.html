@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Рассчитайте стоимость раскроя листовой детали из металла, пластика или акрила. Загрузите DXF, SVG, STL или укажите размеры вручную.">
+  <title>ProCut — Калькулятор раскроя</title>
+  <link rel="icon" href="assets/logo.svg">
+  <link rel="preload" href="assets/plate.webp" as="image">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap header-inner">
+    <a class="brand" href="#calculator" aria-label="ProCut — к калькулятору"><img src="assets/logo.svg" alt="">ProCut</a>
+    <nav id="nav" aria-label="Основное меню">
+      <a href="#calculator" class="active">Калькулятор</a>
+      <button data-panel="materials">Материалы</button>
+      <a href="#how">Как это работает</a>
+      <button data-panel="faq">FAQ</button>
+    </nav>
+    <button class="orders outline" data-panel="orders"><i data-icon="package"></i>Мои заказы</button>
+    <button class="mobile icon" id="menu" aria-label="Меню" aria-controls="nav" aria-expanded="false"><i data-icon="menu"></i></button>
+  </div>
+</header>
+<main class="wrap" id="calculator">
+  <h1>Калькулятор раскроя</h1>
+  <p class="intro">Загрузите чертёж или задайте параметры детали вручную</p>
+  <div class="workspace">
+    <section class="card viewer" aria-label="Предпросмотр детали">
+      <div id="viewport">
+        <canvas id="canvas" aria-label="Модель детали с размерами"></canvas>
+        <div class="top-tools">
+          <div class="model-badge"><i data-icon="box"></i><span id="model-name">Пример детали</span></div>
+          <button class="icon floating" id="expand" aria-label="Развернуть модель" title="Развернуть модель"><i data-icon="maximize-2"></i></button>
+        </div>
+        <div class="bottom-tools">
+          <div class="view-switch floating">
+            <button aria-pressed="true" id="three">3D</button>
+            <button aria-pressed="false" id="two">2D</button>
+          </div>
+          <div class="zoom floating">
+            <button class="icon" id="out" aria-label="Уменьшить"><i data-icon="minus"></i></button>
+            <button class="icon" id="in" aria-label="Увеличить"><i data-icon="plus"></i></button>
+            <button class="icon" id="fit" title="Вернуть исходный вид" aria-label="Вернуть исходный вид"><i data-icon="focus"></i></button>
+          </div>
+        </div>
+      </div>
+      <dl class="stats">
+        <div><dt><i data-icon="ruler"></i>Габариты</dt><dd id="dimensions"></dd></div>
+        <div><dt><i data-icon="scan-line"></i>Длина реза</dt><dd id="length"></dd></div>
+        <div><dt><i data-icon="weight"></i>Масса детали</dt><dd id="mass"></dd></div>
+      </dl>
+    </section>
+    <section class="card config">
+      <div class="row"><h2>Параметры детали</h2><button class="reset" id="reset"><i data-icon="rotate-ccw"></i>Сбросить</button></div>
+      <div class="modes">
+        <button id="upload-mode" aria-pressed="true"><i data-icon="file-up"></i>Загрузить файл</button>
+        <button id="manual-mode" aria-pressed="false"><i data-icon="sliders-horizontal"></i>Задать вручную</button>
+      </div>
+      <div id="upload">
+        <input type="file" id="file" hidden accept=".dxf,.svg,.stl">
+        <button id="drop">
+          <i data-icon="cloud-upload"></i>
+          <span>Перетащите файл или <b>выберите</b></span>
+          <small>DXF, SVG, STL до 20 МБ</small>
+        </button>
+        <div id="loaded" hidden>
+          <i data-icon="file-box"></i>
+          <div><strong id="filename"></strong><small id="file-info"></small>
+          <button class="link" id="swap">Заменить файл</button></div>
+          <button class="icon" id="remove" aria-label="Убрать файл"><i data-icon="x"></i></button>
+        </div>
+      </div>
+      <div id="manual" hidden>
+        <label>Форма детали
+          <span class="control"><select id="shape">
+            <option value="rect">Прямоугольник</option><option value="circle">Диск</option>
+            <option value="ring">Кольцо</option><option value="mount">Пластина с 4 отверстиями</option>
+          </select><i data-icon="chevron-down"></i></span>
+        </label>
+        <div class="fields">
+          <label><span id="x-label">Длина</span><span class="control"><input id="width" type="number" step="0.1" min="5" max="2000" value="120" inputmode="decimal"><span>мм</span></span></label>
+          <label id="height-wrap"><span id="y-label">Ширина</span><span class="control"><input id="height" type="number" step="0.1" min="5" max="2000" value="80" inputmode="decimal"><span>мм</span></span></label>
+        </div>
+        <small id="mount-hint" hidden>Отверстия Ø6 мм, центры в 10 мм от краёв.</small>
+      </div>
+      <div class="fields settings">
+        <label>Материал<span class="control decorated"><span class="swatch" id="texture"></span><select id="material"></select><i data-icon="chevron-down"></i></span></label>
+        <label>Толщина<span class="control"><select id="thickness"></select><i data-icon="chevron-down"></i></span></label>
+        <label>Покраска<span class="control decorated"><span id="paint-dot"></span><select id="paint"></select><i data-icon="chevron-down"></i></span></label>
+        <div><label for="quantity">Количество</label>
+          <div class="control counter">
+            <button id="less" aria-label="Уменьшить количество"><i data-icon="minus"></i></button>
+            <input id="quantity" type="number" min="1" max="1000" inputmode="numeric" value="1">
+            <button id="more" aria-label="Увеличить количество"><i data-icon="plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <p class="error" id="error" role="alert" hidden></p>
+      <button class="primary" id="calculate">Рассчитать стоимость<i data-icon="arrow-right"></i></button>
+    </section>
+  </div>
+  <section id="how">
+    <h2>Как это работает</h2>
+    <div class="steps">
+      <article><i data-icon="pencil-ruler"></i><div><h3>Задайте параметры</h3><p>Загрузите модель или укажите размеры, выберите материал и покрытие.</p></div></article>
+      <article><i data-icon="clipboard-list"></i><div><h3>Получите расчёт</h3><p>Узнайте стоимость партии и срок изготовления. Сохраните демозаказ.</p></div></article>
+      <article><i data-icon="package-check"></i><div><h3>Следите за заказом</h3><p>Проверьте этапы от раскроя до отправки в разделе «Мои заказы».</p></div></article>
+    </div>
+  </section>
+</main>
+<footer class="wrap"><span>© ProCut · Демонстрационный прототип</span><button data-panel="faq">Вопросы и ответы</button></footer>
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <div class="row"><h2 id="dialog-title"></h2><button id="close" class="icon" aria-label="Закрыть"><i data-icon="x"></i></button></div>
+  <div id="content"></div>
+</dialog>
+</body></html>
